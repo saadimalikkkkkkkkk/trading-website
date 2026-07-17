@@ -1,0 +1,128 @@
+.register-page {
+    min-height: 100vh;
+    background: #000;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: clamp(20px, 5vw, 50px);
+}
+
+.register-box {
+    width: min(100%, 450px);
+
+    background: #181818;
+
+    padding: clamp(25px, 5vw, 45px);
+
+    border-radius: 20px;
+
+    box-shadow: 0 0 25px rgba(0, 0, 0, .5);
+}
+
+.register-box h1 {
+    color: #facc15;
+
+    text-align: center;
+
+    font-size: clamp(2rem, 5vw, 2.6rem);
+
+    margin-bottom: 15px;
+}
+
+.register-box p {
+    color: #d1d5db;
+
+    text-align: center;
+
+    font-size: clamp(0.95rem, 2vw, 1rem);
+
+    margin-bottom: 30px;
+}
+
+.register-box form {
+    display: flex;
+    flex-direction: column;
+}
+
+.register-box label {
+    color: white;
+
+    margin-top: 18px;
+    margin-bottom: 8px;
+
+    font-weight: 600;
+
+    font-size: clamp(0.95rem, 2vw, 1rem);
+}
+
+.register-box input {
+    padding: clamp(14px, 2vw, 16px);
+
+    border: none;
+    border-radius: 10px;
+
+    background: #222;
+
+    color: white;
+
+    font-size: clamp(0.95rem, 2vw, 1rem);
+}
+
+.register-box input:focus {
+    outline: 2px solid #facc15;
+}
+
+.register-box button {
+    margin-top: 30px;
+
+    padding: clamp(14px, 2vw, 16px);
+
+    border: none;
+    border-radius: 10px;
+
+    background: #facc15;
+
+    color: black;
+
+    font-size: clamp(1rem, 2vw, 1.1rem);
+
+    font-weight: bold;
+
+    cursor: pointer;
+
+    transition: .3s;
+}
+
+.register-box button:hover {
+    background: white;
+}
+
+.login-link {
+    text-align: center;
+
+    margin-top: 30px;
+
+    color: #d1d5db;
+
+    font-size: clamp(0.9rem, 2vw, 1rem);
+}
+
+.login-link a {
+    color: #facc15;
+
+    text-decoration: none;
+
+    font-weight: bold;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+
+    .register-box {
+        border-radius: 15px;
+    }
+
+}

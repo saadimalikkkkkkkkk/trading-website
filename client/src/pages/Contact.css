@@ -1,0 +1,136 @@
+.contact-page {
+    min-height: 100vh;
+    background: #000;
+    color: white;
+    padding: clamp(70px, 8vw, 120px) clamp(20px, 5vw, 60px);
+    text-align: center;
+}
+
+.contact-page h1 {
+    font-size: clamp(2.3rem, 6vw, 3.8rem);
+    color: #facc15;
+    margin-bottom: 20px;
+}
+
+.contact-subtitle {
+    max-width: 850px;
+    margin: auto;
+    color: #d1d5db;
+    font-size: clamp(1rem, 2vw, 1.4rem);
+    line-height: 1.7;
+    margin-bottom: 60px;
+}
+
+.contact-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 35px;
+    max-width: 1200px;
+    margin: auto;
+}
+
+.contact-card {
+    width: 100%;
+    background: #181818;
+    padding: clamp(25px, 4vw, 40px);
+    border-radius: 20px;
+    transition: .3s;
+}
+
+.contact-card:hover {
+    transform: translateY(-10px);
+    background: #222;
+}
+
+.contact-card h2 {
+    color: #facc15;
+    font-size: clamp(1.6rem, 3vw, 2rem);
+    margin-bottom: 10px;
+}
+
+.contact-card h3 {
+    color: #d1d5db;
+    font-size: clamp(1rem, 2vw, 1.15rem);
+    margin-bottom: 25px;
+}
+
+.contact-card a {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+
+    margin: 16px 0;
+
+    color: white;
+    text-decoration: none;
+
+    font-size: clamp(0.95rem, 2vw, 1.1rem);
+
+    transition: .3s;
+    word-break: break-word;
+}
+
+.contact-card a:hover {
+    color: #facc15;
+}
+
+.community-section {
+    margin-top: clamp(70px, 8vw, 100px);
+}
+
+.community-section h2 {
+    color: #facc15;
+    font-size: clamp(2rem, 5vw, 3rem);
+    margin-bottom: 45px;
+}
+
+.community-buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: clamp(25px, 5vw, 70px);
+}
+
+.community-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.community-item p {
+    margin-top: 15px;
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    color: white;
+}
+
+.community-icon {
+    width: clamp(70px, 12vw, 95px);
+    height: clamp(70px, 12vw, 95px);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: #facc15;
+    border-radius: 50%;
+
+    color: black;
+    font-size: clamp(2rem, 5vw, 3rem);
+
+    text-decoration: none;
+
+    transition: .3s;
+}
+
+.community-icon:hover {
+    transform: translateY(-8px) scale(1.08);
+    background: white;
+}
+@media (min-width: 768px) {
+  .contact-card {
+    max-width: 600px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}

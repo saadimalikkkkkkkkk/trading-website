@@ -1,0 +1,49 @@
+.loading-spinner{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:30px 0;
+}
+
+.logo-shimmer{
+    position:relative;
+    display:inline-block;
+    overflow:hidden;
+    border-radius:12px;
+}
+
+.loading-logo{
+    width:90px;
+    display:block;
+}
+
+/* Moving shine */
+.logo-shimmer::after{
+    content:"";
+    position:absolute;
+    top:0;
+    left:-150%;
+    width:60%;
+    height:100%;
+    background:linear-gradient(
+        90deg,
+        transparent,
+        rgba(255,255,255,.75),
+        transparent
+    );
+
+    transform:skewX(-20deg);
+    animation:shimmer 1.4s infinite;
+}
+
+@keyframes shimmer{
+
+    0%{
+        left:-150%;
+    }
+
+    100%{
+        left:150%;
+    }
+
+}

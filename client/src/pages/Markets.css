@@ -1,0 +1,148 @@
+.markets-page {
+    min-height: 100vh;
+    background: #000;
+    color: white;
+    text-align: center;
+
+    padding-top: 140px;
+    padding-left: 8%;
+    padding-right: 8%;
+    padding-bottom: 80px;
+}
+
+.markets-page h1 {
+    color: #facc15;
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    margin-bottom: 20px;
+}
+
+.markets-subtitle {
+    color: #d1d5db;
+    font-size: clamp(1rem, 2vw, 1.3rem);
+    max-width: 900px;
+    margin: 0 auto 50px;
+    line-height: 1.7;
+}
+
+.market-tabs {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 40px;
+}
+
+.market-tabs button {
+    background: #181818;
+    color: #facc15;
+    border: none;
+    border-radius: 12px;
+
+    padding: 15px 30px;
+
+    font-size: 17px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.market-tabs button:hover {
+    background: #facc15;
+    color: black;
+    transform: translateY(-3px);
+}
+
+.chart-container {
+    width: 100%;
+    height: 700px;
+    background: #181818;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+/* ==========================
+   Tablet
+========================== */
+
+@media (max-width: 1024px) {
+
+    .markets-page {
+        padding-top: 150px;
+        padding-left: 5%;
+        padding-right: 5%;
+    }
+
+    .chart-container {
+        height: 600px;
+    }
+
+}
+
+/* ==========================
+   Mobile
+========================== */
+
+@media (max-width: 768px) {
+
+    .markets-page {
+        padding-top: 230px;
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .markets-page h1 {
+        font-size: 44px;
+    }
+
+    .markets-subtitle {
+        font-size: 18px;
+        margin-bottom: 35px;
+    }
+
+    .market-tabs {
+        flex-direction: column;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .market-tabs button {
+        width: 240px;
+        padding: 16px;
+        font-size: 18px;
+    }
+
+    .chart-container {
+        height: 450px;
+    }
+
+}
+
+/* ==========================
+   Small Phones
+========================== */
+
+@media (max-width: 480px) {
+
+    .markets-page {
+        padding-top: 250px;
+    }
+
+    .markets-page h1 {
+        font-size: 38px;
+    }
+
+    .markets-subtitle {
+        font-size: 16px;
+    }
+
+    .market-tabs button {
+        width: 100%;
+        max-width: 260px;
+    }
+
+    .chart-container {
+        height: 400px;
+    }
+
+}

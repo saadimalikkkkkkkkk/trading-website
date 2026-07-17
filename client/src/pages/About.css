@@ -1,0 +1,77 @@
+body {
+    background: #000;
+}
+
+.about-page {
+    min-height: 100vh;
+    padding: clamp(60px, 8vw, 100px) clamp(20px, 5vw, 40px);
+    text-align: center;
+    color: white;
+}
+
+.about-page h1 {
+    font-size: clamp(2.3rem, 6vw, 3.8rem);
+    color: #facc15;
+    margin-bottom: 20px;
+}
+
+.about-subtitle {
+    font-size: clamp(1rem, 2vw, 1.4rem);
+    color: #d1d5db;
+    margin-bottom: 60px;
+    max-width: 850px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.mentor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 35px;
+    max-width: 1100px;
+    margin: auto;
+}
+
+.mentor-card {
+    width: 100%;
+    background: #141414;
+    border-radius: 20px;
+    padding: clamp(25px, 4vw, 40px);
+    transition: .3s;
+}
+
+.mentor-card:hover {
+    transform: translateY(-10px);
+}
+
+.mentor-image {
+    width: clamp(100px, 18vw, 140px);
+    height: clamp(100px, 18vw, 140px);
+    margin: auto;
+    margin-bottom: 25px;
+}
+
+.mentor-image img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.mentor-card h2 {
+    color: #facc15;
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    margin-bottom: 10px;
+}
+
+.mentor-card h4 {
+    color: white;
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    margin-bottom: 20px;
+}
+
+.mentor-card p {
+    color: #cfcfcf;
+    font-size: clamp(0.95rem, 1.8vw, 1.1rem);
+    line-height: 1.8;
+}

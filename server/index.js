@@ -4,7 +4,9 @@ import dotenv from "dotenv";
 import multer from "multer";
 import fs from "fs";
 import { GoogleGenAI } from "@google/genai";
-import admin from "firebase-admin";
+import { initializeApp, cert, getApps } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 dotenv.config();
 
@@ -24,9 +26,9 @@ const firebasePrivateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(
   "\n"
 );
 
-if (!admin.apps.length) {
-  admin.initializeApp({
-    credential: admin.credential.cert({
+if (getApps().length === 0) {
+  initializeApp({
+    credential: cert({
       projectId: process.env.FIREBASE_PROJECT_ID,
       clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
       privateKey: firebasePrivateKey,
@@ -34,7 +36,7 @@ if (!admin.apps.length) {
   });
 }
 
-const db = admin.firestore();
+const db = getFirestore();
 
 // ===============================
 // GEMINI
@@ -91,7 +93,7 @@ async function verifyFirebaseToken(req, res, next) {
 
     const token = authHeader.split("Bearer ")[1];
 
-    const decodedToken = await admin.auth().verifyIdToken(token);
+    const decodedToken = await getAuth().verifyIdToken(token);
 
     req.user = decodedToken;
 
@@ -123,7 +125,7 @@ async function getUserUsage(uid) {
       plan: "free",
       dailyUsage: 0,
       usageDate: today,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp()
     };
 
     await userRef.set(newUser);
@@ -449,8 +451,8 @@ Return JSON ONLY.
 
         await userRef.update({
           dailyUsage:
-            admin.firestore
-              .FieldValue
+            
+            FieldValue
               .increment(1),
 
           usageDate:

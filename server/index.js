@@ -458,10 +458,7 @@ Return JSON ONLY.
           usageDate:
             getToday(),
 
-          lastAnalysisAt:
-            admin.firestore
-              .FieldValue
-              .serverTimestamp(),
+          lastAnalysisAt: FieldValue.serverTimestamp(),
         });
 
         usage.dailyUsage += 1;

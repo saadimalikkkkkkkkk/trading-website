@@ -18,6 +18,59 @@ const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
+// Wait function for automatic retries
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Gemini request with automatic retry
+async function analyzeWithRetry(requestData, maxRetries = 3) {
+  let lastError;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      console.log(`🤖 Gemini attempt ${attempt}/${maxRetries}`);
+
+      const response = await ai.models.generateContent(requestData);
+
+      console.log("✅ Gemini analysis successful");
+
+      return response;
+    } catch (error) {
+      lastError = error;
+
+      console.error(`❌ Gemini attempt ${attempt} failed:`);
+      console.error(error.message);
+
+      // Check if Gemini is overloaded / temporarily unavailable
+      const isTemporaryError =
+        error.status === 503 ||
+        error.message?.includes('"code":503') ||
+        error.message?.includes("high demand") ||
+        error.message?.includes("UNAVAILABLE");
+
+      // Don't retry permanent errors
+      if (!isTemporaryError) {
+        throw error;
+      }
+
+      // If we've used all retries, stop
+      if (attempt === maxRetries) {
+        throw error;
+      }
+
+      // Retry delays:
+      // Attempt 1 fails -> wait 2 seconds
+      // Attempt 2 fails -> wait 4 seconds
+      const delay = attempt * 2000;
+
+      console.log(`⏳ Gemini busy. Retrying in ${delay / 1000} seconds...`);
+
+      await sleep(delay);
+    }
+  }
+
+  throw lastError;
+}
+
 app.post("/analyze", upload.single("chart"), async (req, res) => {
   try {
     if (!req.file) {
@@ -25,8 +78,10 @@ app.post("/analyze", upload.single("chart"), async (req, res) => {
         error: "No image uploaded.",
       });
     }
-console.log("Uploaded file:");
-console.log(req.file);
+
+    console.log("📤 Uploaded file:");
+    console.log(req.file);
+
     const imageBytes = fs.readFileSync(req.file.path);
 
     const prompt = `
@@ -91,7 +146,8 @@ Instructions:
 Return JSON ONLY.
 `;
 
-    const response = await ai.models.generateContent({
+    // Use automatic retry instead of calling Gemini directly
+    const response = await analyzeWithRetry({
       model: "gemini-3.5-flash",
       contents: {
         parts: [
@@ -108,7 +164,10 @@ Return JSON ONLY.
       },
     });
 
-    fs.unlinkSync(req.file.path);
+    // Delete uploaded image
+    if (fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
 
     let text = response.text.trim();
 
@@ -125,20 +184,34 @@ Return JSON ONLY.
 
   } catch (error) {
     console.error("FULL ERROR:");
-console.error(error);
+    console.error(error);
 
-if (error.stack) {
-  console.error(error.stack);
-}
-
-    if (req.file) {
+    // Delete uploaded image if it still exists
+    if (req.file && fs.existsSync(req.file.path)) {
       try {
         fs.unlinkSync(req.file.path);
       } catch {}
     }
 
+    // Detect Gemini high-demand / 503 errors
+    const isHighDemand =
+      error.status === 503 ||
+      error.message?.includes('"code":503') ||
+      error.message?.includes("high demand") ||
+      error.message?.includes("UNAVAILABLE");
+
+    if (isHighDemand) {
+      return res.status(503).json({
+        error: "AI_HIGH_DEMAND",
+        message:
+          "Our AI analysis service is currently experiencing high demand. Please try again in a moment.",
+      });
+    }
+
+    // Other server errors
     res.status(500).json({
-      error: error.message,
+      error: "ANALYSIS_FAILED",
+      message: "The chart analysis failed. Please try again.",
     });
   }
 });

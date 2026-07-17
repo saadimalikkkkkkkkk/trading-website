@@ -148,7 +148,7 @@ Return JSON ONLY.
 
     // Use automatic retry instead of calling Gemini directly
     const response = await analyzeWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.1-flash-lite",
       contents: {
         parts: [
           {

@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import multer from "multer";
 import fs from "fs";
 import { GoogleGenAI } from "@google/genai";
+import admin from "firebase-admin";
 
 dotenv.config();
 
@@ -14,55 +15,204 @@ app.use(express.json());
 
 const upload = multer({ dest: "uploads/" });
 
+// ===============================
+// FIREBASE ADMIN
+// ===============================
+
+const firebasePrivateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(
+  /\\n/g,
+  "\n"
+);
+
+if (!admin.apps.length) {
+  admin.initializeApp({
+    credential: admin.credential.cert({
+      projectId: process.env.FIREBASE_PROJECT_ID,
+      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+      privateKey: firebasePrivateKey,
+    }),
+  });
+}
+
+const db = admin.firestore();
+
+// ===============================
+// GEMINI
+// ===============================
+
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
-// Wait function for automatic retries
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// ===============================
+// PLAN LIMITS
+// ===============================
 
-// Gemini request with automatic retry
+const PLAN_LIMITS = {
+  free: 3,
+  pro: 20,
+};
+
+// ===============================
+// HELPER FUNCTIONS
+// ===============================
+
+const sleep = (ms) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+function getToday() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function deleteUploadedFile(file) {
+  if (file?.path && fs.existsSync(file.path)) {
+    try {
+      fs.unlinkSync(file.path);
+    } catch (error) {
+      console.error("Failed to delete uploaded file:", error);
+    }
+  }
+}
+
+// ===============================
+// VERIFY FIREBASE USER
+// ===============================
+
+async function verifyFirebaseToken(req, res, next) {
+  try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({
+        error: "UNAUTHORIZED",
+        message: "You must be logged in to use AI analysis.",
+      });
+    }
+
+    const token = authHeader.split("Bearer ")[1];
+
+    const decodedToken = await admin.auth().verifyIdToken(token);
+
+    req.user = decodedToken;
+
+    next();
+  } catch (error) {
+    console.error("Firebase authentication error:");
+    console.error(error);
+
+    return res.status(401).json({
+      error: "UNAUTHORIZED",
+      message: "Your login session is invalid. Please log in again.",
+    });
+  }
+}
+
+// ===============================
+// GET OR CREATE USER USAGE
+// ===============================
+
+async function getUserUsage(uid) {
+  const userRef = db.collection("users").doc(uid);
+
+  const userDoc = await userRef.get();
+
+  const today = getToday();
+
+  if (!userDoc.exists) {
+    const newUser = {
+      plan: "free",
+      dailyUsage: 0,
+      usageDate: today,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    };
+
+    await userRef.set(newUser);
+
+    return {
+      plan: "free",
+      dailyUsage: 0,
+      usageDate: today,
+    };
+  }
+
+  const data = userDoc.data();
+
+  const plan =
+    data.plan === "pro"
+      ? "pro"
+      : "free";
+
+  // Reset usage when a new UTC day starts
+  if (data.usageDate !== today) {
+    await userRef.update({
+      dailyUsage: 0,
+      usageDate: today,
+    });
+
+    return {
+      plan,
+      dailyUsage: 0,
+      usageDate: today,
+    };
+  }
+
+  return {
+    plan,
+    dailyUsage: data.dailyUsage || 0,
+    usageDate: data.usageDate,
+  };
+}
+
+// ===============================
+// GEMINI RETRY SYSTEM
+// ===============================
+
 async function analyzeWithRetry(requestData, maxRetries = 3) {
   let lastError;
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      console.log(`🤖 Gemini attempt ${attempt}/${maxRetries}`);
+      console.log(
+        `🤖 Gemini attempt ${attempt}/${maxRetries}`
+      );
 
-      const response = await ai.models.generateContent(requestData);
+      const response =
+        await ai.models.generateContent(requestData);
 
       console.log("✅ Gemini analysis successful");
 
       return response;
+
     } catch (error) {
       lastError = error;
 
-      console.error(`❌ Gemini attempt ${attempt} failed:`);
+      console.error(
+        `❌ Gemini attempt ${attempt} failed:`
+      );
+
       console.error(error.message);
 
-      // Check if Gemini is overloaded / temporarily unavailable
       const isTemporaryError =
         error.status === 503 ||
         error.message?.includes('"code":503') ||
         error.message?.includes("high demand") ||
         error.message?.includes("UNAVAILABLE");
 
-      // Don't retry permanent errors
       if (!isTemporaryError) {
         throw error;
       }
 
-      // If we've used all retries, stop
       if (attempt === maxRetries) {
         throw error;
       }
 
-      // Retry delays:
-      // Attempt 1 fails -> wait 2 seconds
-      // Attempt 2 fails -> wait 4 seconds
       const delay = attempt * 2000;
 
-      console.log(`⏳ Gemini busy. Retrying in ${delay / 1000} seconds...`);
+      console.log(
+        `⏳ Gemini busy. Retrying in ${
+          delay / 1000
+        } seconds...`
+      );
 
       await sleep(delay);
     }
@@ -71,20 +221,116 @@ async function analyzeWithRetry(requestData, maxRetries = 3) {
   throw lastError;
 }
 
-app.post("/analyze", upload.single("chart"), async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({
-        error: "No image uploaded.",
+// ===============================
+// GET USER USAGE
+// ===============================
+
+app.get(
+  "/usage",
+  verifyFirebaseToken,
+  async (req, res) => {
+    try {
+      const uid = req.user.uid;
+
+      const usage =
+        await getUserUsage(uid);
+
+      const limit =
+        PLAN_LIMITS[usage.plan];
+
+      const remaining =
+        Math.max(
+          limit - usage.dailyUsage,
+          0
+        );
+
+      res.json({
+        plan: usage.plan,
+        used: usage.dailyUsage,
+        limit,
+        remaining,
+      });
+
+    } catch (error) {
+      console.error(
+        "Error getting usage:"
+      );
+
+      console.error(error);
+
+      res.status(500).json({
+        error: "USAGE_ERROR",
+        message:
+          "Unable to load usage information.",
       });
     }
+  }
+);
 
-    console.log("📤 Uploaded file:");
-    console.log(req.file);
+// ===============================
+// ANALYZE CHART
+// ===============================
 
-    const imageBytes = fs.readFileSync(req.file.path);
+app.post(
+  "/analyze",
+  verifyFirebaseToken,
+  upload.single("chart"),
+  async (req, res) => {
 
-    const prompt = `
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          error: "NO_IMAGE",
+          message:
+            "No image uploaded.",
+        });
+      }
+
+      const uid = req.user.uid;
+
+      // Get user's plan and usage
+      const usage =
+        await getUserUsage(uid);
+
+      const limit =
+        PLAN_LIMITS[usage.plan];
+
+      // Check daily limit
+      if (
+        usage.dailyUsage >= limit
+      ) {
+        deleteUploadedFile(req.file);
+
+        return res.status(429).json({
+          error:
+            "DAILY_LIMIT_REACHED",
+
+          message:
+            usage.plan === "pro"
+              ? "You have reached your Pro plan limit of 20 analyses for today."
+              : "You have used all 3 of your free analyses for today. Upgrade to Pro for up to 20 analyses per day.",
+
+          plan: usage.plan,
+          used: usage.dailyUsage,
+          limit,
+          remaining: 0,
+        });
+      }
+
+      console.log(
+        `📤 User ${uid} uploaded a chart`
+      );
+
+      console.log(
+        `📊 Plan: ${usage.plan} | Usage: ${usage.dailyUsage}/${limit}`
+      );
+
+      const imageBytes =
+        fs.readFileSync(
+          req.file.path
+        );
+
+      const prompt = `
 You are an elite ICT and Liquidity Precision Theory trader.
 
 Analyze ONLY the chart image provided.
@@ -146,78 +392,180 @@ Instructions:
 Return JSON ONLY.
 `;
 
-    // Use automatic retry instead of calling Gemini directly
-    const response = await analyzeWithRetry({
-      model: "gemini-3.1-flash-lite",
-      contents: {
-        parts: [
-          {
-            text: prompt,
+      const response =
+        await analyzeWithRetry({
+          model:
+            "gemini-3.1-flash-lite",
+
+          contents: {
+            parts: [
+              {
+                text: prompt,
+              },
+              {
+                inlineData: {
+                  mimeType:
+                    req.file.mimetype,
+
+                  data:
+                    imageBytes.toString(
+                      "base64"
+                    ),
+                },
+              },
+            ],
           },
-          {
-            inlineData: {
-              mimeType: req.file.mimetype,
-              data: imageBytes.toString("base64"),
-            },
-          },
-        ],
-      },
-    });
+        });
 
-    // Delete uploaded image
-    if (fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path);
-    }
+      deleteUploadedFile(
+        req.file
+      );
 
-    let text = response.text.trim();
+      let text =
+        response.text.trim();
 
-    // Remove markdown if Gemini accidentally adds it
-    text = text.replace(/```json/g, "");
-    text = text.replace(/```/g, "").trim();
+      text = text.replace(
+        /```json/g,
+        ""
+      );
 
-    // Validate JSON
-    JSON.parse(text);
+      text = text.replace(
+        /```/g,
+        ""
+      ).trim();
 
-    res.json({
-      result: text,
-    });
+      // Parse Gemini response
+      const parsed =
+        JSON.parse(text);
 
-  } catch (error) {
-    console.error("FULL ERROR:");
-    console.error(error);
+      // Only count valid chart analyses
+      if (
+        parsed.validChart === true
+      ) {
+        const userRef =
+          db
+            .collection("users")
+            .doc(uid);
 
-    // Delete uploaded image if it still exists
-    if (req.file && fs.existsSync(req.file.path)) {
-      try {
-        fs.unlinkSync(req.file.path);
-      } catch {}
-    }
+        await userRef.update({
+          dailyUsage:
+            admin.firestore
+              .FieldValue
+              .increment(1),
 
-    // Detect Gemini high-demand / 503 errors
-    const isHighDemand =
-      error.status === 503 ||
-      error.message?.includes('"code":503') ||
-      error.message?.includes("high demand") ||
-      error.message?.includes("UNAVAILABLE");
+          usageDate:
+            getToday(),
 
-    if (isHighDemand) {
-      return res.status(503).json({
-        error: "AI_HIGH_DEMAND",
-        message:
-          "Our AI analysis service is currently experiencing high demand. Please try again in a moment.",
+          lastAnalysisAt:
+            admin.firestore
+              .FieldValue
+              .serverTimestamp(),
+        });
+
+        usage.dailyUsage += 1;
+      }
+
+      const remaining =
+        Math.max(
+          limit -
+            usage.dailyUsage,
+          0
+        );
+
+      res.json({
+        result: text,
+
+        usage: {
+          plan: usage.plan,
+          used:
+            usage.dailyUsage,
+          limit,
+          remaining,
+        },
       });
+
+    } catch (error) {
+
+      console.error(
+        "FULL ERROR:"
+      );
+
+      console.error(error);
+
+      deleteUploadedFile(
+        req.file
+      );
+
+      const isHighDemand =
+        error.status === 503 ||
+        error.message?.includes(
+          '"code":503'
+        ) ||
+        error.message?.includes(
+          "high demand"
+        ) ||
+        error.message?.includes(
+          "UNAVAILABLE"
+        );
+
+      if (isHighDemand) {
+        return res
+          .status(503)
+          .json({
+            error:
+              "AI_HIGH_DEMAND",
+
+            message:
+              "Our AI analysis service is currently experiencing high demand. Please try again in a moment.",
+          });
+      }
+
+      const isQuotaError =
+        error.status === 429 ||
+        error.message?.includes(
+          '"code":429'
+        ) ||
+        error.message?.includes(
+          "RESOURCE_EXHAUSTED"
+        ) ||
+        error.message?.includes(
+          "quota"
+        );
+
+      if (isQuotaError) {
+        return res
+          .status(429)
+          .json({
+            error:
+              "AI_QUOTA_EXCEEDED",
+
+            message:
+              "The AI service has temporarily reached its usage limit. Please try again later.",
+          });
+      }
+
+      return res
+        .status(500)
+        .json({
+          error:
+            "ANALYSIS_FAILED",
+
+          message:
+            "The chart analysis failed. Please try again.",
+        });
     }
-
-    // Other server errors
-    res.status(500).json({
-      error: "ANALYSIS_FAILED",
-      message: "The chart analysis failed. Please try again.",
-    });
   }
-});
+);
 
-const PORT = process.env.PORT || 5000;
+// ===============================
+// START SERVER
+// ===============================
+
+const PORT =
+  process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-  console.log(`✅ Server running on port ${PORT}`);
+  console.log(
+    `✅ Server running on port ${PORT}`
+  );
 });

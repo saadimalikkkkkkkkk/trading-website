@@ -78,11 +78,18 @@ function Navbar() {
     Analysis
   </Link>
 </li>
-        <li>
-          <Link to="/about" onClick={() => setMenuOpen(false)}>
-            About
-          </Link>
-        </li>
+
+<li>
+  <Link to="/pricing" onClick={() => setMenuOpen(false)}>
+    Pricing
+  </Link>
+</li>
+
+<li>
+  <Link to="/about" onClick={() => setMenuOpen(false)}>
+    About
+  </Link>
+</li>
 
         <li>
           <Link to="/contact" onClick={() => setMenuOpen(false)}>

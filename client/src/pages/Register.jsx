@@ -4,7 +4,7 @@ import Toast from "../components/Toast";
 import LoadingSpinner from "../components/LoadingSpinner";
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-
+import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import {
   createUserWithEmailAndPassword,
   updateProfile,
@@ -12,7 +12,7 @@ import {
   signOut,
 } from "firebase/auth";
 
-import { auth } from "../firebase";
+import { auth, db } from "../firebase";
 
 function Register() {
   const navigate = useNavigate();
@@ -46,10 +46,21 @@ function Register() {
       );
 
       await updateProfile(userCredential.user, {
-        displayName: name,
-      });
+  displayName: name,
+});
 
-      await sendEmailVerification(userCredential.user);
+// Save user to Firestore
+await setDoc(doc(db, "users", userCredential.user.uid), {
+  name: name,
+  email: email,
+  plan: "free",
+  role: "user",
+  analysesToday: 0,
+  analysisLimit: 3,
+  createdAt: serverTimestamp(),
+});
+
+await sendEmailVerification(userCredential.user);
 
       // Log the user out until they verify their email
       await signOut(auth);
@@ -65,9 +76,11 @@ navigate("/login");
 
     } catch (error) {
 
-      let message = "Unable to create your account.";
+  console.error(error);
 
-      switch (error.code) {
+  let message = "Unable to create your account.";
+
+  switch (error.code) {
 
         case "auth/weak-password":
           message = "Password must be at least 6 characters.";

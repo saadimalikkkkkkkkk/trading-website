@@ -22,6 +22,7 @@ import review10 from "./assets/images/Review10.jpeg";
 import review11 from "./assets/images/Review11.jpeg";
 import withdraw from "./assets/videos/withdraw.mp4";
 import withdrawThumbnail from "./assets/images/thumbnail.png";
+import Footer from "./components/Footer";
 function App() {
   return (
     <>
@@ -322,7 +323,8 @@ function App() {
 
       </section>
 
-    </>
+<Footer />
+   </>
   );
 }
 

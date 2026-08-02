@@ -1,6 +1,11 @@
 import "./Contact.css";
 import Navbar from "../components/Navbar";
-import { FaDiscord, FaWhatsapp, FaInstagram } from "react-icons/fa";
+import {
+  FaWhatsapp,
+  FaDiscord,
+  FaInstagram,
+  FaYoutube,
+} from "react-icons/fa";
 
 function Contact() {
   return (
@@ -32,7 +37,7 @@ function Contact() {
             </a>
 
             <a
-              href="https://wa.me/923041647771"
+              href="https://wa.me/923392297771"
               target="_blank"
               rel="noreferrer"
             >
@@ -56,7 +61,6 @@ function Contact() {
               >
                 <FaDiscord />
               </a>
-
               <p></p>
             </div>
 
@@ -69,7 +73,18 @@ function Contact() {
               >
                 <FaWhatsapp />
               </a>
+              <p></p>
+            </div>
 
+            <div className="community-item">
+              <a
+                href="https://www.youtube.com/@mikayltrades"
+                target="_blank"
+                rel="noreferrer"
+                className="community-icon"
+              >
+                <FaYoutube />
+              </a>
               <p></p>
             </div>
 

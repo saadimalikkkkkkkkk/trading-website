@@ -575,24 +575,46 @@ app.get("/sync-users", async (req, res) => {
       );
 
       for (const user of listUsersResult.users) {
-        const userRef = db.collection("users").doc(user.uid);
+  const userRef = db.collection("users").doc(user.uid);
+  const userDoc = await userRef.get();
 
-        const userDoc = await userRef.get();
+  if (!userDoc.exists) {
+    await userRef.set({
+      name: user.displayName || user.email?.split("@")[0] || "",
+      email: user.email || "",
+      role: "user",
+      plan: "free",
+      dailyUsage: 0,
+      usageDate: getToday(),
+      createdAt: FieldValue.serverTimestamp(),
+    });
 
-        if (!userDoc.exists) {
-          await userRef.set({
-            name: user.displayName || "",
-            email: user.email || "",
-            plan: "free",
-            role: "user",
-            dailyUsage: 0,
-            usageDate: getToday(),
-            createdAt: FieldValue.serverTimestamp(),
-          });
+    created++;
+  } else {
+    const data = userDoc.data();
 
-          created++;
-        }
-      }
+    const updates = {};
+
+    if (!data.name) {
+      updates.name =
+        user.displayName ||
+        user.email?.split("@")[0] ||
+        "";
+    }
+
+    if (!data.email) {
+      updates.email = user.email || "";
+    }
+
+    if (!data.role) {
+      updates.role = "user";
+    }
+
+    if (Object.keys(updates).length > 0) {
+      await userRef.update(updates);
+    }
+  }
+}
 
       nextPageToken = listUsersResult.pageToken;
     } while (nextPageToken);

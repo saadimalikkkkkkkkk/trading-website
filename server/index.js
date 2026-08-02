@@ -555,7 +555,62 @@ Return JSON ONLY.
     }
   }
 );
+// ===============================
+// SYNC AUTH USERS TO FIRESTORE
+// ===============================
 
+app.get("/sync-users", async (req, res) => {
+  console.log("🔥 /sync-users endpoint was hit");
+
+  try {
+    let nextPageToken;
+    let created = 0;
+
+    // ...rest of your code
+
+    do {
+      const listUsersResult = await getAuth().listUsers(
+        1000,
+        nextPageToken
+      );
+
+      for (const user of listUsersResult.users) {
+        const userRef = db.collection("users").doc(user.uid);
+
+        const userDoc = await userRef.get();
+
+        if (!userDoc.exists) {
+          await userRef.set({
+            name: user.displayName || "",
+            email: user.email || "",
+            plan: "free",
+            role: "user",
+            dailyUsage: 0,
+            usageDate: getToday(),
+            createdAt: FieldValue.serverTimestamp(),
+          });
+
+          created++;
+        }
+      }
+
+      nextPageToken = listUsersResult.pageToken;
+    } while (nextPageToken);
+
+    res.json({
+      success: true,
+      created,
+      message: `${created} missing users were synced.`,
+    });
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
 // ===============================
 // START SERVER
 // ===============================

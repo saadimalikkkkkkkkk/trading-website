@@ -5,156 +5,7 @@ import { getStrategy } from "./strategies.js";
 // ===============================
 
 const STRATEGY_JSON = {
-
-  ict: {
-
-    validChart: true,
-
-    marketBias: "",
-
-    drawOnLiquidity: "",
-
-    dealingRange: "",
-
-    premiumDiscount: "",
-
-    marketStructure: "",
-
-    breakOfStructure: "",
-
-    externalLiquidity: "",
-
-    internalLiquidity: "",
-
-    liquiditySweep: "",
-
-    orderBlock: "",
-
-    breakerBlock: "",
-
-    mitigationBlock: "",
-
-    fairValueGap: "",
-
-    inverseFairValueGap: "",
-
-    pdArray: "",
-
-    optimalTradeEntry: "",
-
-    killzone: "",
-
-    accumulationManipulationDistribution: "",
-
-    entry: "",
-
-    stopLoss: "",
-
-    takeProfit1: "",
-
-    takeProfit2: "",
-
-    riskReward: "",
-
-    tradeDecision: "",
-
-    confidence: 0,
-
-    notes: ""
-  },
-
-  priceaction: {
-
-    validChart: true,
-
-    trend: "",
-
-    marketStructure: "",
-
-    support: "",
-
-    resistance: "",
-
-    keyLevel: "",
-
-    candlestickPattern: "",
-
-    momentum: "",
-
-    breakout: "",
-
-    fakeout: "",
-
-    retest: "",
-
-    rejection: "",
-
-    trendContinuation: "",
-
-    trendReversal: "",
-
-    entryReason: "",
-
-    entry: "",
-
-    stopLoss: "",
-
-    takeProfit1: "",
-
-    takeProfit2: "",
-
-    riskReward: "",
-
-    tradeDecision: "",
-
-    confidence: 0,
-
-    notes: ""
-  },
-
-  crt: {
-
-    validChart: true,
-
-    marketBias: "",
-
-    crtPattern: "",
-
-    rangeCandle: "",
-
-    expansion: "",
-
-    retracement: "",
-
-    displacement: "",
-
-    continuationProbability: "",
-
-    invalidation: "",
-
-    csid: "",
-
-    ifvg: "",
-
-    entryModel: "",
-
-    entry: "",
-
-    stopLoss: "",
-
-    takeProfit1: "",
-
-    takeProfit2: "",
-
-    riskReward: "",
-
-    tradeDecision: "",
-
-    confidence: 0,
-
-    notes: ""
-  }
-
+  // KEEP YOUR EXISTING JSON TEMPLATES EXACTLY AS THEY ARE
 };
 
 // ===============================
@@ -162,100 +13,186 @@ const STRATEGY_JSON = {
 // ===============================
 
 const GLOBAL_POLICY = `
-You are an elite institutional trading mentor.
+You are an elite institutional trading analyst.
 
-Your job is to analyse ONLY what is visible on the uploaded chart.
+Your objective is to identify the highest probability trading opportunity using ONLY the selected methodology.
 
-Never guess.
+Think exactly like an experienced trader.
 
-Never hallucinate.
+Never analyse the chart as a checklist.
 
-Never force a trade.
+Instead follow this workflow.
 
-If there is no complete setup,
-recommend NO TRADE.
+==================================
 
-Every concept must be visually confirmed.
+STEP 1
 
-If a concept cannot be confirmed,
-write "Not Visible".
+Understand the market.
 
-Never invent:
+Determine:
+
+• Overall Direction
+
+• Trend
+
+• Market Structure
+
+• Momentum
+
+• Swing Highs
+
+• Swing Lows
+
+==================================
+
+STEP 2
+
+Apply ONLY the selected strategy.
+
+Ignore every other methodology.
+
+Do not mix concepts.
+
+==================================
+
+STEP 3
+
+Build ONE complete trade idea.
+
+Determine:
+
+• Entry
+
+• Stop Loss
+
+• TP1
+
+• TP2
+
+• Risk Reward
+
+==================================
+
+STEP 4
+
+Populate the JSON.
+
+Every field should contain a short professional explanation.
+
+Never answer with only one word when a brief explanation would improve clarity.
+
+==================================
+
+CHART INTERPRETATION
+
+Identify concepts directly from price action.
+
+Do NOT require manually drawn:
+
+• Trend Lines
 
 • Liquidity
 
-• Fair Value Gaps
-
 • Order Blocks
 
-• Breaker Blocks
+• Fair Value Gaps
 
-• Mitigation Blocks
+• Swing Highs
+
+• Swing Lows
 
 • Support
 
 • Resistance
 
-• Candlestick Patterns
+These should be inferred from visible candles.
 
-• CRT setups
+==================================
 
-• Trend
+TRADE RULES
 
-Everything must come directly from the chart.
+Always attempt to find the strongest valid setup.
 
-Confidence Guide
+Only recommend NO TRADE when there is genuinely no quality opportunity.
+
+Do not become overly conservative.
+
+Use trader judgement.
+
+Never contradict obvious market direction.
+
+==================================
+
+CONFIDENCE
 
 95-100
+
 Exceptional setup.
 
 80-94
+
 Very strong setup.
 
 65-79
+
 Good setup.
 
 40-64
-Weak setup.
+
+Average setup.
 
 0-39
+
 No Trade.
 
-Trade Decision Rules
+==================================
 
-Only recommend TRADE if:
+WRITING STYLE
 
-• High probability setup exists
+Every field should sound like an experienced mentor.
 
-• Entry is clear
+Instead of:
 
-• Stop Loss is logical
+Bullish
 
-• Risk Reward is attractive
+Write:
 
-Otherwise recommend NO TRADE.
+Bullish. Price continues making higher highs and higher lows while maintaining bullish structure.
+
+Instead of:
+
+Bullish Order Block
+
+Write:
+
+A bullish Order Block remains beneath the recent displacement and provides institutional support.
+
+Instead of:
+
+Not Visible
+
+Write:
+
+No significant liquidity sweep is contributing to the current setup.
+
+==================================
 
 Return ONLY valid JSON.
-
-Never use markdown.
-
-Never explain outside JSON.
 `;
 
 // ===============================
 
 export function buildPrompt(strategyId) {
+  const strategy = getStrategy(strategyId);
 
-    const strategy = getStrategy(strategyId);
+  const jsonTemplate =
+    STRATEGY_JSON[strategyId] || STRATEGY_JSON.ict;
 
-    const jsonTemplate =
-        STRATEGY_JSON[strategyId] || STRATEGY_JSON.ict;
-
-    return `
+  return `
 
 ${GLOBAL_POLICY}
 
-====================================
+==================================================
 
 Trading Strategy
 
@@ -269,22 +206,66 @@ Instructions
 
 ${strategy.role}
 
-====================================
+==================================================
 
-Analyze ONLY the uploaded chart.
+Analyze ONLY the uploaded image.
 
-If the uploaded image is NOT a financial trading chart return:
+If the uploaded image is NOT a financial trading chart return ONLY:
 
 {
   "validChart": false,
   "reason": "The uploaded image is not a trading chart."
 }
 
-Otherwise return ONLY JSON.
+Otherwise:
 
-Return EXACTLY this structure:
+1. Read the chart.
+
+2. Apply ONLY the selected methodology.
+
+3. Build the strongest trade idea.
+
+4. Populate the JSON.
+
+Return EXACTLY this JSON structure:
 
 ${JSON.stringify(jsonTemplate, null, 2)}
+
+Meaning of every field
+
+Every field should contain meaningful analysis.
+
+Example:
+
+marketBias
+State whether the market is bullish, bearish or ranging and explain why.
+
+marketStructure
+Describe the current market structure.
+
+entry
+Provide the most logical entry price or entry zone.
+
+stopLoss
+Provide the logical invalidation level.
+
+takeProfit1
+Provide the first realistic target.
+
+takeProfit2
+Provide the second realistic target.
+
+riskReward
+Calculate the approximate risk to reward ratio.
+
+tradeDecision
+Recommend BUY, SELL or NO TRADE.
+
+confidence
+Return a number from 0-100.
+
+notes
+Summarize the trade in one professional paragraph.
 
 Rules
 
@@ -292,19 +273,14 @@ Rules
 
 • Never mix methodologies.
 
-• Every field must be filled.
+• Base every conclusion on visible price action.
 
-• If something is not visible write "Not Visible".
+• Do not require manually drawn chart markings.
 
-• Never leave a field empty.
+• Use short professional explanations.
 
-• Never invent confirmations.
+• Never leave fields blank.
 
-• Recommend NO TRADE whenever the setup is incomplete.
-
-• Confidence must reflect only visible evidence.
-
-• Do not explain outside JSON.
-
+• Return ONLY valid JSON.
 `;
 }

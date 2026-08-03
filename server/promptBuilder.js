@@ -208,9 +208,11 @@ ${strategy.role}
 
 ==================================================
 
-Analyze ONLY the uploaded image.
+Assume the uploaded image is intended to be a trading chart.
 
-If the uploaded image is NOT a financial trading chart return ONLY:
+Only return validChart=false if the image is clearly NOT a financial chart (for example a selfie, document, landscape, meme, or random photograph).
+
+Candlestick charts, bar charts, line charts, TradingView screenshots, Binance screenshots, MetaTrader screenshots and similar trading platforms are ALL valid trading charts.
 
 {
   "validChart": false,

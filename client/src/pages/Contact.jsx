@@ -66,7 +66,7 @@ function Contact() {
 
             <div className="community-item">
               <a
-                href="https://chat.whatsapp.com/JPrdj2fCYwU8a37g3uqsHJ"
+                href="https://whatsapp.com/channel/0029VbDavwuCRs1p9SDBVi1r"
                 target="_blank"
                 rel="noreferrer"
                 className="community-icon"

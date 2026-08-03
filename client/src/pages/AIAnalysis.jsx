@@ -3,7 +3,154 @@ import { auth } from "../firebase";
 import { Navigate, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { useEffect, useState } from "react";
+const FIELD_LABELS = {
+  ict: {
+    marketBias: "🟢 Market Bias",
 
+    drawOnLiquidity: "🎯 Draw on Liquidity",
+
+    dealingRange: "📏 Dealing Range",
+
+    premiumDiscount: "⚖️ Premium / Discount",
+
+    marketStructure: "📈 Market Structure",
+
+    breakOfStructure: "🔨 Break of Structure",
+
+    externalLiquidity: "🌊 External Liquidity",
+
+    internalLiquidity: "💧 Internal Liquidity",
+
+    liquiditySweep: "🎯 Liquidity Sweep",
+
+    orderBlock: "🏦 Order Block",
+
+    breakerBlock: "🧱 Breaker Block",
+
+    mitigationBlock: "🔁 Mitigation Block",
+
+    fairValueGap: "📦 Fair Value Gap",
+
+    inverseFairValueGap: "📦 Inverse Fair Value Gap",
+
+    pdArray: "📊 PD Array",
+
+    optimalTradeEntry: "🎯 Optimal Trade Entry",
+
+    killzone: "⏰ Killzone",
+
+    accumulationManipulationDistribution:
+      "📈 Accumulation • Manipulation • Distribution",
+
+    entry: "🎯 Entry",
+
+    stopLoss: "🛑 Stop Loss",
+
+    takeProfit1: "💰 Take Profit 1",
+
+    takeProfit2: "💰 Take Profit 2",
+
+    riskReward: "📊 Risk / Reward",
+
+    tradeDecision: "✅ Trade Decision",
+
+    confidence: "⭐ Confidence",
+
+    notes: "📝 Notes",
+  },
+
+  priceaction: {
+    trend: "📈 Trend",
+
+    marketStructure: "📊 Market Structure",
+
+    support: "🟢 Support",
+
+    resistance: "🔴 Resistance",
+
+    keyLevel: "🎯 Key Level",
+
+    candlestickPattern: "🕯️ Candlestick Pattern",
+
+    breakout: "🚀 Breakout",
+
+    fakeout: "🎭 Fakeout",
+
+    retest: "🔁 Retest",
+
+    rejection: "❌ Rejection",
+    
+    trendContinuation: "📈 Trend Continuation",
+
+    trendReversal: "🔄 Trend Reversal",
+    
+    momentum: "⚡ Momentum",
+
+    entryReason: "📌 Entry Reason",
+
+    entry: "🎯 Entry",
+
+    stopLoss: "🛑 Stop Loss",
+
+    takeProfit1: "💰 Take Profit 1",
+
+    takeProfit2: "💰 Take Profit 2",
+
+    riskReward: "📊 Risk / Reward",
+
+    tradeDecision: "✅ Trade Decision",
+
+    confidence: "⭐ Confidence",
+
+    notes: "📝 Notes",
+  },
+
+  crt: {
+    bias: "🟢 Market Bias",
+
+    crtPattern: "🕯️ CRT Pattern",
+
+    rangeCandle: "📏 Range Candle",
+
+    expansion: "📈 Expansion",
+
+    retracement: "📉 Retracement",
+
+    displacement: "🚀 Displacement",
+
+    continuationProbability:
+      "📊 Continuation Probability",
+
+    invalidation: "❌ Invalidation",
+
+    csid: "🎯 CSID",
+
+ifvg: "📦 IFVG",
+
+entryModel: "🚀 Entry Model",
+
+    entry: "🎯 Entry",
+
+    stopLoss: "🛑 Stop Loss",
+
+    takeProfit1: "💰 Take Profit 1",
+
+    takeProfit2: "💰 Take Profit 2",
+
+    riskReward: "📊 Risk / Reward",
+
+    tradeDecision: "✅ Trade Decision",
+
+    confidence: "⭐ Confidence",
+
+    notes: "📝 Notes",
+  },
+};
+const STRATEGY_TITLES = {
+  ict: "📈 ICT Analysis",
+  priceaction: "📈 Price Action Analysis",
+  crt: "📈 Candle Range Theory Analysis",
+};
 function AIAnalysis() {
   const navigate = useNavigate();
 
@@ -16,7 +163,7 @@ function AIAnalysis() {
 
   // Usage information
   const [usage, setUsage] = useState(null);
-
+const [strategy, setStrategy] = useState("ict");
   // Daily limit modal
   const [showLimitModal, setShowLimitModal] = useState(false);
 
@@ -96,7 +243,7 @@ function AIAnalysis() {
       const formData = new FormData();
 
       formData.append("chart", selectedFile);
-
+formData.append("strategy", strategy);
       // Get logged-in user's Firebase ID token
       const token = await auth.currentUser.getIdToken();
 
@@ -231,7 +378,33 @@ function AIAnalysis() {
               </div>
             </div>
           )}
+{usage?.plan === "pro" && (
+  <div className="strategy-card">
+    <h3>📚 Analysis Strategy</h3>
 
+<p className="strategy-description">
+Choose the methodology the AI should use when analyzing your chart.
+</p>
+
+    <select
+  className="strategy-select"
+  value={strategy}
+  onChange={(e) => setStrategy(e.target.value)}
+>
+  <option value="ict">ICT</option>
+  <option value="priceaction">Price Action</option>
+  <option value="crt">CRT</option>
+</select>
+
+<p className="strategy-description">
+  {{
+    ict: "Inner Circle Trader Methodology",
+    priceaction: "Pure Price Action Trading",
+    crt: "Candle Range Theory",
+  }[strategy]}
+</p>
+  </div>
+)}
           {!selectedImage ? (
             <div className="upload-box">
               <div className="upload-icon">📈</div>
@@ -308,106 +481,62 @@ function AIAnalysis() {
           )}
 
           {analysis && analysis.validChart && (
-            <div className="analysis-result">
-              <h2>
-                📈 Liquidity Precision AI Analysis
-              </h2>
+  <div className="analysis-result">
+    <h2>{STRATEGY_TITLES[strategy]}</h2>
 
-              <div className="analysis-item">
-                <h3>🟢 Market Bias</h3>
-                <span className="bias-badge">
-                  {analysis.bias}
-                </span>
+    {Object.entries(analysis)
+      .filter(([key]) => key !== "validChart")
+      .map(([key, value]) => {
+        // Confidence gets its own progress bar
+        if (key === "confidence") {
+          return (
+            <div className="analysis-item" key={key}>
+              <h3>⭐ Confidence</h3>
+
+              <div className="confidence-bar">
+                <div
+                  className="confidence-fill"
+                  style={{
+                    width: `${value}%`,
+                  }}
+                />
               </div>
 
-              <div className="analysis-item">
-                <h3>📊 Market Structure</h3>
-                <p>{analysis.marketStructure}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>💧 Internal Liquidity</h3>
-                <p>{analysis.internalLiquidity}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>🌊 External Liquidity</h3>
-                <p>{analysis.externalLiquidity}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>🎯 Liquidity Sweep</h3>
-                <p>{analysis.liquiditySweep}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>📦 Fair Value Gap</h3>
-                <p>{analysis.fairValueGap}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>🏦 Order Block</h3>
-                <p>{analysis.orderBlock}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>⚖️ Premium / Discount</h3>
-                <p>{analysis.premiumDiscount}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>🎯 Entry</h3>
-                <p>{analysis.entry}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>🛑 Stop Loss</h3>
-                <p>{analysis.stopLoss}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>💰 Take Profit</h3>
-                <p>{analysis.takeProfit}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>📊 Risk / Reward</h3>
-                <p>{analysis.riskReward}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>✅ Trade Decision</h3>
-                <p>{analysis.tradeDecision}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>⚠️ Biggest Risk</h3>
-                <p>{analysis.biggestRisk}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>📝 Additional Notes</h3>
-                <p>{analysis.notes}</p>
-              </div>
-
-              <div className="analysis-item">
-                <h3>⭐ Confidence</h3>
-
-                <div className="confidence-bar">
-                  <div
-                    className="confidence-fill"
-                    style={{
-                      width: `${analysis.confidence}%`,
-                    }}
-                  ></div>
-                </div>
-
-                <p>
-                  {analysis.confidence}%
-                </p>
-              </div>
+              <p>{value}%</p>
             </div>
-          )}
+          );
+        }
+
+        // Market Bias gets the green badge
+        if (key === "bias" || key === "marketBias") {
+          return (
+            <div className="analysis-item" key={key}>
+              <h3>🟢 Market Bias</h3>
+
+              <span className="bias-badge">
+                {value}
+              </span>
+            </div>
+          );
+        }
+
+        const labels = FIELD_LABELS[strategy] || FIELD_LABELS.lpt;
+
+return (
+  <div
+    className="analysis-item"
+    key={key}
+  >
+    <h3>
+      {labels[key] || key}
+    </h3>
+
+    <p>{String(value)}</p>
+  </div>
+);
+      })}
+  </div>
+)}
         </div>
       </section>
 

@@ -7,7 +7,7 @@ import { GoogleGenAI } from "@google/genai";
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-
+import { buildPrompt } from "./promptBuilder.js";
 dotenv.config();
 
 const app = express();
@@ -331,68 +331,9 @@ app.post(
         fs.readFileSync(
           req.file.path
         );
+const strategy = req.body.strategy || "lpt";
 
-      const prompt = `
-You are an elite ICT and Liquidity Precision Theory trader.
-
-Analyze ONLY the chart image provided.
-
-If the image is not a financial trading chart, return:
-
-{
-  "validChart": false,
-  "reason": "The uploaded image is not a trading chart."
-}
-
-Otherwise return ONLY valid JSON.
-
-Do NOT use markdown.
-Do NOT wrap in \`\`\`.
-Do NOT explain anything.
-
-Return exactly this structure:
-
-{
-  "validChart": true,
-  "bias": "",
-  "marketStructure": "",
-  "internalLiquidity": "",
-  "externalLiquidity": "",
-  "liquiditySweep": "",
-  "fairValueGap": "",
-  "orderBlock": "",
-  "premiumDiscount": "",
-  "entry": "",
-  "stopLoss": "",
-  "takeProfit": "",
-  "riskReward": "",
-  "tradeDecision": "",
-  "biggestRisk": "",
-  "notes": "",
-  "confidence": 0
-}
-
-Instructions:
-
-- Determine Bullish, Bearish or Neutral bias.
-- Explain market structure.
-- Identify internal liquidity.
-- Identify external liquidity.
-- Identify liquidity sweeps.
-- Identify Fair Value Gaps.
-- Identify Order Blocks.
-- State whether price is in Premium or Discount.
-- Suggest a high probability entry.
-- Suggest stop loss.
-- Suggest take profit.
-- Calculate approximate Risk Reward.
-- Decide whether the trade should be taken.
-- Mention the biggest risk.
-- Provide short notes.
-- Give a confidence score between 0 and 100.
-
-Return JSON ONLY.
-`;
+const prompt = buildPrompt(strategy);
 
       const response =
         await analyzeWithRetry({
@@ -437,8 +378,15 @@ Return JSON ONLY.
       ).trim();
 
       // Parse Gemini response
-      const parsed =
-        JSON.parse(text);
+      let parsed;
+
+try {
+  parsed = JSON.parse(text);
+} catch (err) {
+  console.error("Invalid AI JSON:", text);
+
+  throw new Error("AI returned invalid JSON.");
+}
 
       // Only count valid chart analyses
       if (

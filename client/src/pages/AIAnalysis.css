@@ -359,4 +359,72 @@
 
 .limit-close-btn:hover {
   color: #ffffff;
+  
+}
+/* =======================================
+   STRATEGY SELECTOR
+======================================= */
+
+.strategy-card {
+  margin: 30px 0;
+  padding: 22px;
+  background: #111111;
+  border: 1px solid #2a2a2a;
+  border-radius: 18px;
+  text-align: left;
+  transition: .3s ease;
+}
+
+.strategy-card:hover {
+  border-color: #facc15;
+}
+
+.strategy-card h3 {
+  margin: 0;
+  margin-bottom: 8px;
+  color: #facc15;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.strategy-description {
+  margin-bottom: 18px;
+  color: #9ca3af;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.strategy-select {
+  width: 100%;
+  background: #181818;
+  color: #ffffff;
+  border: 2px solid #303030;
+  border-radius: 14px;
+  padding: 15px 18px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .25s ease;
+}
+
+.strategy-select:hover {
+  border-color: #facc15;
+}
+
+.strategy-select:focus {
+  outline: none;
+  border-color: #facc15;
+  box-shadow: 0 0 0 4px rgba(250,204,21,.12);
+}
+
+.strategy-select option {
+  background: #181818;
+  color: #ffffff;
+}
+.strategy-description{
+    margin-top:12px;
+    color:#bdbdbd;
+    font-size:14px;
+    text-align:center;
+    line-height:1.5;
 }
